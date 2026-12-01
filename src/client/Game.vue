@@ -6,7 +6,7 @@ import { useCity } from './composables/useCity';
 import { usePins } from './composables/usePins';
 
 const subName = context.subredditName ?? 'unknown';
-const { cityNames, source, debug, loading: loadingCity, error: cityError } = useCity();
+const { cities, loading: loadingCity, error: cityError } = useCity();
 const { pins, loading: loadingPins, error: pinsError } = usePins();
 </script>
 
@@ -14,23 +14,17 @@ const { pins, loading: loadingPins, error: pinsError } = usePins();
   <div class="rm-root">
     <div v-if="loadingCity" class="rm-status">Loading map…</div>
     <div v-else-if="cityError" class="rm-status rm-error">{{ cityError }}</div>
-    <div v-else-if="!cityNames.length" class="rm-status rm-empty">
+    <div v-else-if="!cities.length" class="rm-status rm-empty">
       <div class="rm-empty-emoji">🗺️</div>
-      <div class="rm-empty-title">No city resolved</div>
+      <div class="rm-empty-title">Choose a map city</div>
       <div class="rm-empty-sub">
-        Mod settings → submaps-vue → pick a city. If you already did and you're
-        still seeing this, the values below show what the server is reading:
+        In the app settings, enter a city and country in <strong>Map cities</strong>.
+        Separate multiple places with semicolons.
       </div>
-
-      <pre class="rm-debug">source: {{ source }}
-subreddit: {{ debug?.subredditName ?? '(none)' }}
-rawSetting: {{ JSON.stringify(debug?.rawSetting) }}
-normalized: {{ debug?.normalizedSetting ?? '(undefined)' }}</pre>
     </div>
     <MapCanvas
       v-else
-      :city-names="cityNames"
-      :subreddit-name="subName"
+      :cities="cities"
       :pins="pins"
     />
 
@@ -38,6 +32,7 @@ normalized: {{ debug?.normalizedSetting ?? '(undefined)' }}</pre>
       <span class="rm-logo">Reddit<b>Maps</b></span>
       <span class="rm-sub">
         r/{{ subName }}
+        <span v-if="cities.length"> · {{ cities.map(city => city.name).join(' + ') }}</span>
         <span v-if="!loadingPins && !pinsError" class="rm-pin-count">
           · {{ pins.length }} pin{{ pins.length === 1 ? '' : 's' }}
         </span>
@@ -84,6 +79,10 @@ normalized: {{ debug?.normalizedSetting ?? '(undefined)' }}</pre>
   font-weight: 700;
   color: #878a8c;
   font-family: monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-left: 8px;
 }
 .rm-pin-count { color: #ff4500; }
 
@@ -104,18 +103,4 @@ normalized: {{ debug?.normalizedSetting ?? '(undefined)' }}</pre>
 .rm-empty-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
 .rm-empty-sub { font-size: 13px; color: #878a8c; max-width: 360px; line-height: 1.5; }
 
-.rm-debug {
-  margin-top: 6px;
-  padding: 10px 14px;
-  background: #f6f7f8;
-  border: 1px solid #edeff1;
-  border-radius: 8px;
-  font-size: 11px;
-  color: #1c1c1c;
-  font-family: 'SF Mono', Menlo, monospace;
-  text-align: left;
-  white-space: pre-wrap;
-  max-width: 360px;
-  line-height: 1.5;
-}
 </style>

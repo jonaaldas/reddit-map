@@ -1,4 +1,3 @@
-import type { CityName } from '../types';
 export type Pin = {
     postId: string;
     title: string;
@@ -10,7 +9,7 @@ export type Pin = {
     lat: number;
     lng: number;
     /** Which city the venue was matched against. Optional for back-compat. */
-    city?: CityName;
+    city?: string;
 };
 export type PinsResponse = {
     pins: Pin[];

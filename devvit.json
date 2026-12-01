@@ -16,7 +16,8 @@
       "enable": true,
       "domains": [
         "api.openai.com",
-        "tile.openstreetmap.org"
+        "tile.openstreetmap.org",
+        "photon.komoot.io"
       ]
     }
   },
@@ -85,8 +86,9 @@
       "cityName": {
         "type": "string",
         "label": "Map cities",
-        "helpText": "Search by typing one or more supported cities, separated by commas. Examples: Tokyo, Quito, Bogotá, or Andes. Leave unset to auto-detect from the subreddit name.",
-        "placeholder": "Tokyo, Quito, Bogotá"
+        "helpText": "Enter a city, optionally followed by a state or country. Separate multiple cities with semicolons. Leave blank to infer a known city from the subreddit name.",
+        "validationEndpoint": "/internal/settings/cities",
+        "placeholder": "Ambato, Ecuador; Toluca, Mexico; Tulsa, Oklahoma"
       },
       "postsToScan": {
         "type": "select",

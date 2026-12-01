@@ -22,7 +22,7 @@ Once installed, users can explore their community's collective knowledge visuall
 
 1. Install Reddit Maps from Reddit's mod tools — free, one click
 2. Configure the map:
-   - Add one or multiple cities (each gets its own switchable layer)
+   - Enter a city, optionally with its state or country. Separate multiple cities with semicolons, e.g. `Ambato, Ecuador; Tulsa, Oklahoma`.
    - Write an AI prompt — e.g. "Show Asian restaurants mentioned positively in Bogotá and Quito" — or pick from suggested templates
    - Set filters: posts to scan, date range, minimum mentions, sentiment
    - Toggle negative posts on/off (warnings appear as red pins)
@@ -43,7 +43,7 @@ The map updates automatically as new posts come in. Mods set it up once and don'
 
 | Setting        | Options                                    |
 | -------------- | ------------------------------------------ |
-| Cities         | One or multiple, comma separated           |
+| Cities         | City and optional country, semicolon between cities           |
 | AI prompt      | Free text or suggested templates           |
 | Posts to scan  | 100 / 200 / 500 most recent                |
 | Date range     | Last 7 days / 30 days / 90 days / All time |
@@ -72,6 +72,7 @@ The map updates automatically as new posts come in. Mods set it up once and don'
 The following domains are requested for this app:
 
 - `api.openai.com` - Used server-side to extract place names, coordinates, categories, and sentiment from subreddit posts and comments when moderators scan content.
+- `photon.komoot.io` - Looks up moderator-entered city names and their map coordinates on the server. Successful lookups are cached in Reddit Redis. Only the city search text is sent. [Photon API](https://photon.komoot.io/).
 - `tile.openstreetmap.org` - Used server-side to fetch OpenStreetMap raster map tiles for the selected city. The app proxies these tiles through its `/api/tiles` route so the Reddit webview only talks to the app's own `/api` endpoints.
 
 ---
@@ -107,7 +108,7 @@ The core map functionality works. The mod setup experience is functional but sti
 
 **Moderator UX** — the AI prompt is currently more technical than we'd like. The long-term goal is a simple dropdown-based setup that auto-generates the prompt. For now, we provide templates and guidance.
 
-**Location handling** — locations need to exist within the mapping system before they can render properly. This gets complicated for subreddits covering multiple cities or less common places. We handle this but it's an area of active improvement.
+**Location handling** — New city names are resolved with Photon. Include a state or country to distinguish places with the same name. The map shows the selected match. When the provider supplies only a center point, the app uses an approximately 30 km wide area around it.
 
 **AI cost** — workable at current scale but a real consideration for large subreddits. We're exploring ways to reduce this in partnership with Reddit.
 

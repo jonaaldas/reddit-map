@@ -1,5 +1,4 @@
 import { redis } from '@devvit/web/server';
-import type { CityName } from '../../shared';
 
 // Bounded JSON-blob log of every LLM call. Cheap, no list ops needed.
 // Kept per-sub so the dev playtest sub doesn't pollute prod.
@@ -8,7 +7,7 @@ const key = (sub: string) => `llmlog:${sub}`;
 
 export type LlmLogEntry = {
   ts: number;                       // epoch ms
-  city: CityName;
+  city: string;
   candidateId: string;              // post or comment id (t3_/t1_)
   candidateKind: 'post' | 'comment';
   title: string;                    // truncated

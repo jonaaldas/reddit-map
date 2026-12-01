@@ -2,47 +2,16 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { Coords, DoneCallback, Map as LMap, Marker } from 'leaflet';
 import { navigateTo } from '@devvit/web/client';
-import {
-  CITIES,
-  CITY_REGIONS,
-  CITY_SCOPES,
-  SCOPE_REGIONS,
-  TILE_MIN_ZOOM,
-  TILE_URL,
-  combinedBounds,
-  type CityName,
-  type Pin,
-  type ScopeName,
-} from '../../shared';
+import { TILE_URL, type Pin } from '../../shared';
+import { mapArea, type MapCity } from '../../shared/mapCity';
 
 const props = defineProps<{
-  cityNames: CityName[];
-  subredditName: string;
+  cities: MapCity[];
   pins: Pin[];
 }>();
 
-const primaryRegion = CITY_REGIONS[props.cityNames[0]!];
-const primaryCity = CITIES[props.cityNames[0]!];
-
-// If the cityNames exactly match a known scope (e.g. Quito+Bogotá → Andes),
-// use the scope's pre-fetched tile bbox as BOTH the fitBounds target and
-// the maxBounds. This guarantees the visible map area equals the cached
-// tile area — no blue gaps, no panning into uncovered space.
-function resolveScope(): ScopeName | null {
-  if (props.cityNames.length < 2) return null;
-  const sortedSet = [...props.cityNames].sort().join(',');
-  for (const [name, list] of Object.entries(CITY_SCOPES) as [ScopeName, CityName[]][]) {
-    if ([...list].sort().join(',') === sortedSet) return name;
-  }
-  return null;
-}
-
-const scopeName = resolveScope();
-const scope = scopeName ? SCOPE_REGIONS[scopeName] : null;
-const isMulti = props.cityNames.length > 1;
-const bounds = scope ? scope.bounds : isMulti ? combinedBounds(props.cityNames) : primaryRegion.bounds;
-const minZoom = scope ? scope.minZoom : isMulti ? TILE_MIN_ZOOM : primaryRegion.minZoom;
-const maxZoom = primaryRegion.maxZoom;
+const primaryCity = props.cities[0]!;
+const { bounds, minZoom, maxZoom } = mapArea(props.cities);
 
 const mapEl = ref<HTMLDivElement | null>(null);
 let map: LMap | null = null;
@@ -106,10 +75,10 @@ onMounted(async () => {
     worldCopyJump: false,
   });
 
-  if (isMulti) {
+  if (props.cities.length > 1) {
     map.fitBounds(bounds, { padding: [24, 24] });
   } else {
-    map.setView(primaryCity.c, primaryCity.z);
+    map.setView(primaryCity.center, primaryCity.zoom);
   }
   map.setMaxBounds(bounds);
 

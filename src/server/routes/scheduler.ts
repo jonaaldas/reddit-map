@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { TaskRequest, TaskResponse } from '@devvit/web/server';
+import { presetCity, type MapCity } from '../../shared/mapCity';
 import { type CityName } from '../../shared';
 import { backfillSubreddit } from '../lib/backfill';
 
@@ -7,7 +8,8 @@ export const scheduler = new Hono();
 
 type BackfillJobData = {
   sub: string;
-  cityNames: CityName[];
+  cities?: MapCity[];
+  cityNames?: CityName[]; // Jobs queued by earlier versions.
 };
 
 // Runs the heavy top-posts + comment-tree + LLM backfill OUT of the install
@@ -18,15 +20,15 @@ scheduler.post('/backfill', async (c) => {
   const body = await c.req.json<TaskRequest<BackfillJobData>>().catch(() => null);
   const data = body?.data;
   const sub = data?.sub;
-  const cityNames = data?.cityNames ?? [];
-  if (!sub || !cityNames.length) {
+  const cities = data?.cities ?? data?.cityNames?.map(presetCity) ?? [];
+  if (!sub || !cities.length) {
     console.warn('[scheduler:backfill] missing sub/cityNames in job data', data);
     return c.json<TaskResponse>({});
   }
 
-  console.log(`[scheduler:backfill] START sub=r/${sub} cities=${cityNames.join('+')}`);
+  console.log(`[scheduler:backfill] START sub=r/${sub} cities=${cities.map(city => city.name).join('+')}`);
   try {
-    const result = await backfillSubreddit(sub, cityNames, 100);
+    const result = await backfillSubreddit(sub, cities, 100);
     console.log(
       `[scheduler:backfill] DONE matched=${result.matched}/${result.scanned} → r/${sub}`,
     );

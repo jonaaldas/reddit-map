@@ -1,5 +1,6 @@
 import { context, settings } from '@devvit/web/server';
-import { CITIES, type CityName, type NormalizedPost } from '../../shared';
+import type { MapCity } from '../../shared/mapCity';
+import { type NormalizedPost } from '../../shared';
 import { appendLlmLog, type LlmLogEntry } from './llmLog';
 
 // Direct OpenAI call from the Devvit server. Per Reddit's docs this is the
@@ -86,11 +87,11 @@ const RESPONSE_SCHEMA = {
 /** Returns null on miss, network error, missing key, or out-of-bbox response. */
 export async function llmExtract(
   post: NormalizedPost,
-  cityName: CityName,
+  city: MapCity,
 ): Promise<LlmExtractResult | null> {
   const baseEntry: Omit<LlmLogEntry, 'outcome'> = {
     ts: Date.now(),
-    city: cityName,
+    city: city.name,
     candidateId: post.id,
     candidateKind: post.id.startsWith('t1_') ? 'comment' : 'post',
     title: post.title.slice(0, 200),
@@ -105,11 +106,11 @@ export async function llmExtract(
     return null;
   }
 
-  const city = CITIES[cityName];
+  const [[latLo, lngLo], [latHi, lngHi]] = city.pinBounds;
   const { prompt: systemPrompt } = await resolveSystemPrompt();
   const userPrompt =
-    `City: ${cityName}\n` +
-    `Allowed coordinate range: ${city.bbox}\n\n` +
+    `City: ${city.name}\n` +
+    `Allowed coordinate range: lat ${latLo} to ${latHi}, lng ${lngLo} to ${lngHi}\n\n` +
     `Title: ${post.title}\n` +
     `Body: ${post.body.slice(0, 2000)}`;
 
@@ -187,11 +188,10 @@ export async function llmExtract(
   }
 
   // Reject hallucinated coordinates outside the city bbox.
-  const [latLo, latHi, lngLo, lngHi] = city.bboxBounds;
   if (parsed.lat! < latLo || parsed.lat! > latHi || parsed.lng! < lngLo || parsed.lng! > lngHi) {
     console.warn(
       `[llmExtract] DROP-BBOX "${titleSlice}" → ${parsed.place_name} (${parsed.lat},${parsed.lng}) outside`,
-      city.bboxBounds,
+      city.pinBounds,
     );
     await logEntry({ ...baseEntry, outcome: 'drop-bbox', llmRaw: parsed });
     return null;

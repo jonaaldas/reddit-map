@@ -18,7 +18,7 @@ forms.post('/import-submit', async (c) => {
   if (!dest) return c.json<UiResponse>({ showToast: 'Subreddit context missing' }, 400);
   if (!source) return c.json<UiResponse>({ showToast: 'Enter a subreddit name' }, 400);
 
-  const { cityNames } = await resolveCity();
+  const { cities, cityNames } = await resolveCity();
   if (!cityNames.length) {
     return c.json<UiResponse>(
       { showToast: "Pick a city in this app's settings first" },
@@ -29,7 +29,7 @@ forms.post('/import-submit', async (c) => {
   const cityLabel = cityNames.join(' + ');
   console.log(`[import] START source=r/${source} dest=r/${dest} cities=${cityLabel}`);
   try {
-    const result = await backfillSubreddit(dest, cityNames, 100, source);
+    const result = await backfillSubreddit(dest, cities, 100, source);
     console.log(
       `[import] DONE matched=${result.matched}/${result.scanned} from r/${source} → r/${dest}`,
     );

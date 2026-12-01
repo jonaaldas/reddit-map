@@ -27,7 +27,7 @@ menu.post('/rescan', async (c) => {
   const sub = context.subredditName;
   if (!sub) return c.json<UiResponse>({ showToast: 'subreddit missing' }, 400);
 
-  const { cityNames } = await resolveCity();
+  const { cities, cityNames } = await resolveCity();
   if (!cityNames.length) {
     return c.json<UiResponse>(
       { showToast: 'Pick a city in this app\'s settings first.' },
@@ -43,7 +43,7 @@ menu.post('/rescan', async (c) => {
     await scheduler.runJob({
       name: 'backfill',
       runAt: new Date(Date.now() + 1_000),
-      data: { sub, cityNames },
+      data: { sub, cities },
     });
     console.log(`[rescan] scheduled sub=r/${sub} cities=${cityLabel}`);
     return c.json<UiResponse>(

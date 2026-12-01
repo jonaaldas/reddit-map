@@ -1,4 +1,5 @@
-import { type CityName, type NormalizedPost, type Pin } from '../../shared';
+import type { MapCity } from '../../shared/mapCity';
+import { type NormalizedPost, type Pin } from '../../shared';
 import { llmExtract } from './llmExtract';
 
 /**
@@ -8,12 +9,9 @@ import { llmExtract } from './llmExtract';
  */
 export async function postToPinSmart(
   post: NormalizedPost,
-  cities: CityName | readonly CityName[],
+  cities: readonly MapCity[],
 ): Promise<Pin | null> {
-  const list: readonly CityName[] = Array.isArray(cities)
-    ? cities
-    : [cities as CityName];
-  for (const city of list) {
+  for (const city of cities) {
     const llm = await llmExtract(post, city);
     if (!llm) continue;
     return {
@@ -26,7 +24,7 @@ export async function postToPinSmart(
       hood: llm.place_name,
       lat: llm.lat,
       lng: llm.lng,
-      city,
+      city: city.name,
     };
   }
   return null;

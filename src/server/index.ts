@@ -6,9 +6,17 @@ import { forms } from './routes/forms';
 import { menu } from './routes/menu';
 import { triggers } from './routes/triggers';
 import { scheduler } from './routes/scheduler';
+import { resolveSelection } from './lib/resolveCity';
 
 const app = new Hono();
 const internal = new Hono();
+
+internal.post('/settings/cities', async (c) => {
+  const { value } = await c.req.json<{ value?: string }>();
+  if (!value?.trim()) return c.json({ success: true });
+  const { cities, error } = await resolveSelection(value);
+  return cities.length ? c.json({ success: true }) : c.json({ success: false, error: error ?? 'Enter a city name.' });
+});
 
 internal.route('/menu', menu);
 internal.route('/form', forms);

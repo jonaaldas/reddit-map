@@ -41,7 +41,7 @@ triggers.post('/on-app-install', async (c) => {
     console.error('createPost failed during onAppInstall', e);
   }
 
-  const { cityNames } = await resolveCity();
+  const { cities, cityNames } = await resolveCity();
   if (!cityNames.length) {
     return c.json<TriggerResponse>({
       status: 'success',
@@ -58,7 +58,7 @@ triggers.post('/on-app-install', async (c) => {
     await scheduler.runJob({
       name: 'backfill',
       runAt: new Date(Date.now() + 5_000),
-      data: { sub, cityNames },
+      data: { sub, cities },
     });
     return c.json<TriggerResponse>({
       status: 'success',
@@ -86,7 +86,7 @@ triggers.post('/on-post-create', async (c) => {
     return c.json<TriggerResponse>({ status: 'success', message: 'no post/sub in payload' });
   }
 
-  const { cityNames } = await resolveCity();
+  const { cities, cityNames } = await resolveCity();
   if (!cityNames.length) {
     return c.json<TriggerResponse>({ status: 'success', message: 'no city configured yet' });
   }
@@ -100,7 +100,7 @@ triggers.post('/on-post-create', async (c) => {
     numComments: post.numComments,
     createdUtc: post.createdAt,
   };
-  const pin = await postToPinSmart(normalized, cityNames);
+  const pin = await postToPinSmart(normalized, cities);
   if (!pin) {
     return c.json<TriggerResponse>({ status: 'success', message: `no place match in "${post.title.slice(0, 60)}"` });
   }

@@ -38,4 +38,5 @@ export type CityName =
   | 'Quito'
   | 'London'
   | 'Barcelona'
+  | 'Cape Town'
   | 'Tokyo';

@@ -103,6 +103,21 @@ export const CITIES: Record<CityName, City> = {
       { n: 'Poblenou', lat: 41.4042, lng: 2.1997 },
     ],
   },
+  'Cape Town': {
+    c: [-33.9258, 18.4232],
+    z: 12,
+    subs: ['capetown'],
+    bbox: 'lat -34.36 to -33.47, lng 18.30 to 19.01',
+    bboxBounds: [-34.36, -33.47, 18.30, 19.01],
+    // Neighborhood coordinates from GeoNames (https://www.geonames.org/).
+    hoods: [
+      { n: 'Sea Point', lat: -33.9186, lng: 18.3897 },
+      { n: 'Woodstock', lat: -33.9316, lng: 18.4448 },
+      { n: 'Salt River', lat: -33.9334, lng: 18.4572 },
+      { n: 'Observatory', lat: -33.9361, lng: 18.4679 },
+      { n: 'Oranjezicht', lat: -33.9425, lng: 18.4090 },
+    ],
+  },
   Tokyo: {
     c: [35.6762, 139.6503],
     z: 12,

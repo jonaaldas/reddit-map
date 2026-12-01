@@ -1,20 +1,8 @@
 import { onMounted, ref } from 'vue';
-import type { CityName } from '../../shared';
-
-type CityResolution = {
-  cityNames: CityName[];
-  source: 'setting' | 'inferred-scope' | 'inferred-city' | 'none';
-  debug: {
-    rawSetting: unknown;
-    normalizedSetting: string | undefined;
-    subredditName: string | undefined;
-  };
-};
+import type { MapCity } from '../../shared/mapCity';
 
 export function useCity() {
-  const cityNames = ref<CityName[]>([]);
-  const source = ref<CityResolution['source']>('none');
-  const debug = ref<CityResolution['debug'] | null>(null);
+  const cities = ref<MapCity[]>([]);
   const loading = ref(true);
   const error = ref<string | null>(null);
 
@@ -22,10 +10,9 @@ export function useCity() {
     try {
       const res = await fetch('/api/config', { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as CityResolution;
-      cityNames.value = data.cityNames ?? [];
-      source.value = data.source;
-      debug.value = data.debug;
+      const data: { cities: MapCity[]; error?: string } = await res.json();
+      cities.value = data.cities;
+      error.value = data.error ?? null;
     } catch (e) {
       console.error('Failed to load city config', e);
       error.value = e instanceof Error ? e.message : String(e);
@@ -34,5 +21,5 @@ export function useCity() {
     }
   });
 
-  return { cityNames, source, debug, loading, error };
+  return { cities, loading, error };
 }

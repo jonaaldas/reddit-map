@@ -1,15 +1,6 @@
 import { redis } from '@devvit/web/server';
-import {
-  CITY_REGIONS,
-  SCOPE_REGIONS,
-  TILE_MAX_ZOOM,
-  TILE_MIN_ZOOM,
-  combinedBounds,
-  type CityName,
-  type ScopeName,
-  type TileCoord,
-  tileInBounds,
-} from '../../shared';
+import { type TileCoord, tileInBounds } from '../../shared';
+import { mapArea, type MapCity } from '../../shared/mapCity';
 
 const TILE_PROVIDER = 'https://tile.openstreetmap.org';
 const TILE_CACHE_TTL_SECONDS = 60 * 60 * 24 * 7;
@@ -20,11 +11,6 @@ const CACHE_CONTROL = `public, max-age=${TILE_CACHE_TTL_SECONDS}, stale-while-re
 
 const cacheKey = (tile: TileCoord) =>
   `tile:${TILE_CACHE_VERSION}:${tile.z}:${tile.x}:${tile.y}`;
-
-export type TileScope = {
-  cities: readonly CityName[];
-  scopeName: ScopeName | null;
-};
 
 export type TileResponse =
   | {
@@ -41,12 +27,12 @@ export type TileResponse =
 
 export async function loadMapTile(
   tile: TileCoord,
-  scope: TileScope,
+  cities: readonly MapCity[],
 ): Promise<TileResponse> {
   if (!isValidTile(tile)) {
     return { ok: false, status: 400, message: 'Invalid tile coordinate' };
   }
-  if (!isTileAllowed(tile, scope)) {
+  if (!isTileAllowed(tile, cities)) {
     return { ok: false, status: 404, message: 'Tile outside configured map area' };
   }
 
@@ -103,29 +89,11 @@ function isValidTile(tile: TileCoord): boolean {
   );
 }
 
-function isTileAllowed(tile: TileCoord, scope: TileScope): boolean {
-  if (scope.scopeName) {
-    const region = SCOPE_REGIONS[scope.scopeName];
-    return (
-      tile.z >= region.minZoom &&
-      tile.z <= region.maxZoom &&
-      tileInBounds(tile, region.bounds)
-    );
+export function isTileAllowed(tile: TileCoord, cities: readonly MapCity[]): boolean {
+  if (!cities.length) return false;
+  const area = mapArea(cities);
+  if (area.overviewOnly || tile.z < Math.min(...cities.map(city => city.minZoom))) {
+    return tile.z >= area.minZoom && tile.z <= area.maxZoom && tileInBounds(tile, area.bounds);
   }
-
-  if (scope.cities.length > 1) {
-    const lowestCityMinZoom = Math.min(...scope.cities.map((cityName) => CITY_REGIONS[cityName].minZoom));
-    if (tile.z >= TILE_MIN_ZOOM && tile.z < lowestCityMinZoom) {
-      return tile.z <= TILE_MAX_ZOOM && tileInBounds(tile, combinedBounds(scope.cities));
-    }
-  }
-
-  return scope.cities.some((cityName) => {
-    const region = CITY_REGIONS[cityName];
-    return (
-      tile.z >= region.minZoom &&
-      tile.z <= region.maxZoom &&
-      tileInBounds(tile, region.bounds)
-    );
-  });
+  return cities.some(city => tile.z >= city.minZoom && tile.z <= city.maxZoom && tileInBounds(tile, city.bounds));
 }

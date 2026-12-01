@@ -1,6 +1,6 @@
 import { reddit } from '@devvit/web/server';
+import type { MapCity } from '../../shared/mapCity';
 import {
-  type CityName,
   type NormalizedPost,
   type Pin,
 } from '../../shared';
@@ -45,18 +45,15 @@ export type BackfillResult = {
  */
 export async function backfillSubreddit(
   storeSubreddit: string,
-  cities: CityName | readonly CityName[],
+  cities: readonly MapCity[],
   perTimeframeLimit = 1000,
   sourceSubreddit?: string,
 ): Promise<BackfillResult> {
-  const cityList: CityName[] = Array.isArray(cities)
-    ? [...cities]
-    : [cities as CityName];
-  if (!cityList.length) throw new Error('backfillSubreddit: at least one city required');
+  if (!cities.length) throw new Error('backfillSubreddit: at least one city required');
   const source = sourceSubreddit ?? storeSubreddit;
   const t0 = Date.now();
   console.log(
-    `[backfill] START source=r/${source} dest=r/${storeSubreddit} cities=${cityList.join('+')} perTimeframeLimit=${perTimeframeLimit} timeframes=${TIMEFRAMES.join(',')}`,
+    `[backfill] START source=r/${source} dest=r/${storeSubreddit} cities=${cities.map(city => city.name).join('+')} perTimeframeLimit=${perTimeframeLimit} timeframes=${TIMEFRAMES.join(',')}`,
   );
 
   const seen = new Set<string>();
@@ -133,7 +130,7 @@ export async function backfillSubreddit(
     const batchStart = Date.now();
     const results = await Promise.all(
       batch.map(async (p) => {
-        for (const city of cityList) {
+        for (const city of cities) {
           const hit = await llmExtract(p, city);
           if (hit) return { city, hit };
         }
@@ -156,7 +153,7 @@ export async function backfillSubreddit(
         hood: result.hit.place_name,
         lat: result.hit.lat,
         lng: result.hit.lng,
-        city: result.city,
+        city: result.city.name,
       });
     }
     console.log(

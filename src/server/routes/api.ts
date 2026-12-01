@@ -5,12 +5,10 @@ import { loadPins } from '../lib/pinStore';
 import { loadLlmLog } from '../lib/llmLog';
 import { DEFAULT_SYSTEM_PROMPT, resolveSystemPrompt } from '../lib/llmExtract';
 import { loadMapTile } from '../lib/mapTiles';
-import { CITY_SCOPES, isScopeName, type CityName, type ScopeName, type TileCoord } from '../../shared';
+import { type TileCoord } from '../../shared';
 
 export const api = new Hono();
 
-// Returns the full resolution (cityName + source + debug) — the iframe shows
-// the debug block when cityName is null so we can see why.
 api.get('/config', async (c) => {
   const resolved = await resolveCity();
   return c.json(resolved);
@@ -31,13 +29,10 @@ api.get('/tiles/:z/:x/:y', async (c) => {
   );
   if (!tile) return new Response('Invalid tile coordinate', { status: 400 });
 
-  const { cityNames } = await resolveCity();
-  if (!cityNames.length) return new Response('No city configured', { status: 404 });
+  const { cities } = await resolveCity(true);
+  if (!cities.length) return new Response('No city configured', { status: 404 });
 
-  const tileResult = await loadMapTile(tile, {
-    cities: cityNames,
-    scopeName: resolveScopeName(cityNames),
-  });
+  const tileResult = await loadMapTile(tile, cities);
 
   if (!tileResult.ok) {
     return new Response(tileResult.message, { status: tileResult.status });
@@ -85,14 +80,4 @@ function parseTileParams(
     return null;
   }
   return { z, x, y };
-}
-
-function resolveScopeName(cityNames: readonly CityName[]): ScopeName | null {
-  const requested = [...cityNames].sort().join(',');
-  for (const scopeName of Object.keys(CITY_SCOPES)) {
-    if (!isScopeName(scopeName)) continue;
-    const scopeCities = CITY_SCOPES[scopeName];
-    if ([...scopeCities].sort().join(',') === requested) return scopeName;
-  }
-  return null;
 }

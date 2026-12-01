@@ -41,6 +41,12 @@ export const CITY_REGIONS = {
         minZoom: 11,
         maxZoom: 13,
     },
+    'Cape Town': {
+        name: 'Cape Town',
+        bounds: [[-34.36, 18.30], [-33.47, 19.01]],
+        minZoom: 10,
+        maxZoom: 13,
+    },
     Tokyo: {
         name: 'Tokyo',
         bounds: [[35.50, 139.45], [35.90, 139.95]],
@@ -77,7 +83,7 @@ function searchKey(value) {
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
-        .replace(/[^a-z0-9]/g, '');
+        .replace(/[^\p{L}\p{N}]/gu, '');
 }
 const CITY_BY_SEARCH_KEY = Object.fromEntries([
     ...SUPPORTED_CITY_NAMES.map((cityName) => [searchKey(cityName), cityName]),
@@ -97,10 +103,11 @@ function splitCitySearch(value) {
         .filter(Boolean);
 }
 function expandSingleCitySearch(value) {
-    const directScope = SCOPE_BY_SEARCH_KEY[searchKey(value)];
+    const key = searchKey(value);
+    const directScope = Object.hasOwn(SCOPE_BY_SEARCH_KEY, key) ? SCOPE_BY_SEARCH_KEY[key] : undefined;
     if (directScope)
         return [...CITY_SCOPES[directScope]];
-    const city = CITY_BY_SEARCH_KEY[searchKey(value)];
+    const city = Object.hasOwn(CITY_BY_SEARCH_KEY, key) ? CITY_BY_SEARCH_KEY[key] : undefined;
     if (city)
         return [city];
     return null;
@@ -161,6 +168,7 @@ export function inferCityFromSubreddit(subredditName) {
         unitedkingdom: 'London',
         barcelona: 'Barcelona',
         catalonia: 'Barcelona',
+        capetown: 'Cape Town',
         bogota: 'Bogotá',
         bogotá: 'Bogotá',
         colombia: 'Bogotá',
@@ -170,7 +178,7 @@ export function inferCityFromSubreddit(subredditName) {
         japan: 'Tokyo',
         japantravel: 'Tokyo',
     };
-    if (map[slug])
+    if (Object.hasOwn(map, slug) && map[slug])
         return map[slug];
     for (const [needle, city] of Object.entries(map)) {
         if (slug.includes(needle))
