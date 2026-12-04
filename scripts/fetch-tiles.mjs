@@ -32,7 +32,7 @@ const SCOPES = [
 ];
 
 const PUBLIC_DIR = resolve(import.meta.dirname, '..', 'public', 'maps');
-const UA = 'RedditMaps/0.1 (educational, dev contact: aldas)';
+const UA = 'MapsOfPlaces/0.1 (Maps of Places; +https://github.com/jonaaldas)';
 const SLEEP_MS = 60;
 
 const lonToX = (lon, z) => Math.floor(((lon + 180) / 360) * 2 ** z);

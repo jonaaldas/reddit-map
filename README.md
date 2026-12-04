@@ -1,4 +1,4 @@
-# Reddit Maps
+# Maps of Places
 
 A mod-powered map layer that turns subreddit posts and comments into local intel — food spots, safety tips, hidden gems, and neighborhood vibes — making communities easier to explore and more engaging.
 
@@ -8,7 +8,7 @@ Built on Reddit's Devvit platform.
 
 ## What it does
 
-Reddit Maps is a mod tool that transforms subreddit posts and comments into an interactive map displayed directly inside the subreddit.
+Maps of Places is a mod tool that transforms subreddit posts and comments into an interactive map displayed directly inside the subreddit.
 
 Mods install the tool, set their filters, and write an AI prompt that tells the system what to look for. The AI scans subreddit conversations, identifies real places being discussed, and pins them geographically on a map that sits at the top of the subreddit. Each pin links directly back to the original Reddit post or comment where the location was mentioned.
 
@@ -20,7 +20,7 @@ Once installed, users can explore their community's collective knowledge visuall
 
 **For moderators:**
 
-1. Install Reddit Maps from Reddit's mod tools — free, one click
+1. Install Maps of Places from Reddit's mod tools — free, one click
 2. Configure the map:
    - Enter a city, optionally with its state or country. Separate multiple cities with semicolons, e.g. `Ambato, Ecuador; Tulsa, Oklahoma`.
    - Write an AI prompt — e.g. "Show Asian restaurants mentioned positively in Bogotá and Quito" — or pick from suggested templates
@@ -36,6 +36,11 @@ The map updates automatically as new posts come in. Mods set it up once and don'
 - Click any pin to see the post title, subreddit, and upvote count
 - Tap through to the original thread for full context
 - As community members post about new places, they get added to the map automatically
+
+The inline post shows a lightweight, tap-only launch screen. Select **Explore map**
+to open the interactive map in Expanded Mode, where dragging and zooming are
+available. The inline screen never loads Leaflet or captures scroll, pan, or pinch
+gestures, so readers can scroll past the post normally.
 
 ---
 
@@ -131,7 +136,7 @@ The core map functionality works. The mod setup experience is functional but sti
 
 **Longer term**
 
-- RedditMaps.com — a standalone site where maps from across Reddit are browsable in one place, each pin linking back to the original post
+- A standalone site where maps from across Reddit are browsable in one place, each pin linking back to the original post
 - Sponsored pins for businesses already being discussed organically, with full mod approval control
 - A broader visual layer for Reddit as a whole — exploring conversations geographically, not just through text threads
 
@@ -150,11 +155,10 @@ The core map functionality works. The mod setup experience is functional but sti
 ## Try it
 
 - Working demo: [r/submaps_dev](https://www.reddit.com/r/submaps_dev/)
-- Website: [redditmaps.com](https://redditmaps.com)
 - Built at Reddit's hackathon on the Devvit platform
 
 ---
 
 ## Contact
 
-hello@redditmaps.com
+[Message the developer](https://www.reddit.com/message/compose/?to=Jonaaldas)

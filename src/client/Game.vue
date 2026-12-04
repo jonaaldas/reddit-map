@@ -29,7 +29,7 @@ const { pins, loading: loadingPins, error: pinsError } = usePins();
     />
 
     <header class="rm-nav">
-      <span class="rm-logo">Reddit<b>Maps</b></span>
+      <span class="rm-logo">Maps of Places</span>
       <span class="rm-sub">
         r/{{ subName }}
         <span v-if="cities.length"> · {{ cities.map(city => city.name).join(' + ') }}</span>
@@ -68,12 +68,12 @@ const { pins, loading: loadingPins, error: pinsError } = usePins();
   border-bottom: 1px solid #edeff1;
 }
 .rm-logo {
+  flex-shrink: 0;
   font-size: 15px;
   font-weight: 900;
   color: #1c1c1c;
   letter-spacing: -0.3px;
 }
-.rm-logo b { color: #ff4500; }
 .rm-sub {
   font-size: 12px;
   font-weight: 700;

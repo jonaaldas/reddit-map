@@ -10,7 +10,7 @@ type PhotonFeature = {
 export async function geocodeCity(query: string): Promise<MapCity | null> {
   const url = new URL('https://photon.komoot.io/api/');
   url.search = new URLSearchParams({ q: query, layer: 'city', limit: '1', lang: 'en' }).toString();
-  const response = await fetch(url.toString(), { headers: { 'User-Agent': 'RedditMaps/0.1 (https://redditmaps.com)' } });
+  const response = await fetch(url.toString(), { headers: { 'User-Agent': 'MapsOfPlaces/0.1 (Maps of Places; +https://github.com/jonaaldas)' } });
   if (!response.ok) throw new Error(`Photon returned HTTP ${response.status}`);
   const data: { features: PhotonFeature[] } = await response.json();
   const match = data.features[0];

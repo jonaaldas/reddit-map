@@ -7,7 +7,7 @@ export const createPost = async () => {
   }
   return await reddit.submitCustomPost({
     userGeneratedContent: {
-      text: `Live RedditMap for r/${subredditName}`,
+      text: `Maps of Places for r/${subredditName}`,
     },
     subredditName,
     title: `🗺️ r/${subredditName} on a map`,

@@ -5,7 +5,7 @@ import { mapArea, type MapCity } from '../../shared/mapCity';
 const TILE_PROVIDER = 'https://tile.openstreetmap.org';
 const TILE_CACHE_TTL_SECONDS = 60 * 60 * 24 * 7;
 const TILE_CACHE_VERSION = 'v1';
-const USER_AGENT = 'RedditMaps/0.1 (https://redditmaps.com; hello@redditmaps.com)';
+const USER_AGENT = 'MapsOfPlaces/0.1 (Maps of Places; +https://github.com/jonaaldas)';
 const CONTENT_TYPE = 'image/png';
 const CACHE_CONTROL = `public, max-age=${TILE_CACHE_TTL_SECONDS}, stale-while-revalidate=86400`;
 
@@ -49,7 +49,6 @@ export async function loadMapTile(
   const upstream = await fetch(`${TILE_PROVIDER}/${tile.z}/${tile.x}/${tile.y}.png`, {
     headers: {
       'User-Agent': USER_AGENT,
-      Referer: 'https://redditmaps.com/',
     },
   });
 

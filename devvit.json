@@ -6,6 +6,9 @@
     "entrypoints": {
       "default": {
         "inline": true,
+        "entry": "splash.html"
+      },
+      "game": {
         "entry": "game.html"
       }
     }
@@ -28,35 +31,35 @@
   "menu": {
     "items": [
       {
-        "label": "Create a new RedditMap post",
+        "label": "Create a new Maps of Places post",
         "description": "Drops a fresh map post in this subreddit",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
       },
       {
-        "label": "RedditMaps: re-scan top posts",
+        "label": "Maps of Places: re-scan top posts",
         "description": "Refetches top posts and pins those that mention a known neighborhood",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/rescan"
       },
       {
-        "label": "RedditMaps: clear all pins",
+        "label": "Maps of Places: clear all pins",
         "description": "Empties the pin store for this subreddit",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/clear-pins"
       },
       {
-        "label": "RedditMaps: clear LLM debug log",
+        "label": "Maps of Places: clear LLM debug log",
         "description": "Clears the saved per-call LLM debug log (use before a fresh rescan)",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/clear-llm-log"
       },
       {
-        "label": "RedditMaps: import demo data",
+        "label": "Maps of Places: import demo data",
         "description": "Pin top posts from another subreddit (testing/dev only)",
         "location": "subreddit",
         "forUserType": "moderator",
