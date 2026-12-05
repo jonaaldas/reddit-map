@@ -152,6 +152,7 @@ onBeforeUnmount(() => {
 }
 .map :deep(.leaflet-grab) { cursor: grab; }
 .map :deep(.leaflet-dragging .leaflet-grab) { cursor: grabbing; }
+.map :deep(.leaflet-top) { top: 44px; }
 </style>
 
 <style>
