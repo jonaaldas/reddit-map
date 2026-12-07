@@ -83,7 +83,7 @@
       "cityName": {
         "type": "string",
         "label": "Map cities",
-        "helpText": "Enter a city, optionally followed by a state or country. Separate multiple cities with semicolons. Leave blank to infer a known city from the subreddit name.",
+        "helpText": "Enter a city, optionally followed by a state or country. Separate cities with commas or semicolons, e.g. Riobamba, Quito, Cuenca or Ambato, Ecuador; Austin, TX. Leave blank to infer a known city from the subreddit name.",
         "validationEndpoint": "/internal/settings/cities",
         "placeholder": "Ambato, Ecuador; Toluca, Mexico; Tulsa, Oklahoma"
       },

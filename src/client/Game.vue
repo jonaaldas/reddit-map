@@ -18,8 +18,8 @@ const { pins, loading: loadingPins, error: pinsError } = usePins();
       <div class="rm-empty-emoji">🗺️</div>
       <div class="rm-empty-title">Choose a map city</div>
       <div class="rm-empty-sub">
-        In the app settings, enter a city and country in <strong>Map cities</strong>.
-        Separate multiple places with semicolons.
+        In the app settings, enter a city, optionally with its state or country in <strong>Map cities</strong>.
+        Separate cities with commas or semicolons.
       </div>
     </div>
     <MapCanvas

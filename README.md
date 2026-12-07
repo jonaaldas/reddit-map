@@ -4,7 +4,7 @@ Maps of Places turns places mentioned in community posts and comments into pins 
 
 ## Set up a community map
 
-1. Open the installed app’s settings and enter a city under **Map cities**. For example, **London** is a built-in city that works without an external city lookup. Separate multiple cities with semicolons. If this field is empty, the app tries to infer a built-in city from the community name.
+1. Open the installed app’s settings and enter a city under **Map cities**. For example, **London** is a built-in city that works without an external city lookup. Separate cities with commas or semicolons. For example, enter `Riobamba, Quito, Cuenca` for three cities, or `Ambato, Ecuador; Austin, TX` to qualify each city. If this field is empty, the app tries to infer a built-in city from the community name.
 2. Choose what to map. The default instructions look for named Asian restaurants. To change that, describe the places to look for under **AI system prompt (override)**.
 3. Installation creates a map post and attempts to pin it in the community. To create another, select **Create a new Maps of Places post** in the community menu.
 4. After setting or changing cities, select **Maps of Places: re-scan top posts**. This scans top posts and their comments in the background. New posts are checked as they arrive. A configured map can display zero pins until a discussion matches the instructions.
