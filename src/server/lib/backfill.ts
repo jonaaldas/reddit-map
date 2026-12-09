@@ -4,8 +4,9 @@ import {
   type NormalizedPost,
   type Pin,
 } from '../../shared';
-import { savePins } from './pinStore';
-import { llmExtract } from './llmExtract';
+import { loadPins, savePins, stripThingPrefix } from './pinStore';
+import { extractVenues } from './llmExtract';
+import { venuesToPins } from './postToPinSmart';
 
 // How many LLM extract calls run in parallel during backfill. Keeps us
 // well under any provider rate limit and bounds tail latency.
@@ -117,57 +118,48 @@ export async function backfillSubreddit(
 
   const scanned = candidates.length;
 
-  // LLM extract for every candidate (posts + comments), batched by LLM_CONCURRENCY.
-  // For multi-city scopes we call llmExtract once per (post, city) — the bbox
-  // guard inside llmExtract drops hits that fall outside that city, so the
-  // first city whose bbox contains the venue wins. Order in `cityList`
-  // therefore matters; put the most likely city first if precision matters.
+  // One LLM call per candidate (posts + comments). The call covers every
+  // configured city and returns every venue it names; each venue becomes its
+  // own pin after the per-city bbox check inside extractVenues.
   const pins: Pin[] = [];
+  // Candidates the model actually answered for (even with zero venues). Their
+  // stored pins are replaced; everyone else's stored pins are kept.
+  const answered = new Set<string>();
+  let matched = 0;
   const totalBatches = Math.ceil(candidates.length / LLM_CONCURRENCY);
   for (let i = 0; i < candidates.length; i += LLM_CONCURRENCY) {
     const batchIdx = i / LLM_CONCURRENCY + 1;
     const batch = candidates.slice(i, i + LLM_CONCURRENCY);
     const batchStart = Date.now();
-    const results = await Promise.all(
-      batch.map(async (p) => {
-        for (const city of cities) {
-          const hit = await llmExtract(p, city);
-          if (hit) return { city, hit };
-        }
-        return null;
-      }),
-    );
-    let batchHits = 0;
+    const results = await Promise.all(batch.map((p) => extractVenues(p, cities)));
+    let batchPins = 0;
     for (let j = 0; j < batch.length; j++) {
       const result = results[j];
       const post = batch[j]!;
-      if (!result) continue;
-      batchHits++;
-      pins.push({
-        postId: post.id.replace(/^t[0-9]+_/, ''),
-        title: post.title,
-        permalink: post.permalink,
-        upvotes: post.upvotes,
-        numComments: post.numComments,
-        createdUtc: post.createdUtc,
-        hood: result.hit.place_name,
-        lat: result.hit.lat,
-        lng: result.hit.lng,
-        city: result.city.name,
-      });
+      if (!result?.ok) continue;
+      answered.add(stripThingPrefix(post.id));
+      if (!result.venues.length) continue;
+      matched++;
+      const postPins = venuesToPins(post, result.venues);
+      batchPins += postPins.length;
+      pins.push(...postPins);
     }
     console.log(
-      `[backfill] batch ${batchIdx}/${totalBatches}: +${batchHits} pins (running total ${pins.length}) in ${Date.now() - batchStart}ms`,
+      `[backfill] batch ${batchIdx}/${totalBatches}: +${batchPins} pins (running total ${pins.length}) in ${Date.now() - batchStart}ms`,
     );
   }
 
-  await savePins(storeSubreddit, pins);
+  // Merge instead of overwriting: pins of posts outside this scan (e.g. pinned
+  // by the post-create trigger) and of candidates whose LLM call failed survive.
+  const existing = await loadPins(storeSubreddit);
+  const kept = existing.filter((p) => !answered.has(p.postId));
+  await savePins(storeSubreddit, [...kept, ...pins]);
   console.log(
-    `[backfill] DONE matched ${pins.length}/${scanned} in ${Math.round((Date.now() - t0) / 1000)}s`,
+    `[backfill] DONE ${matched}/${scanned} candidates named venues → ${pins.length} pins written, ${kept.length} existing pins kept (store capped at 250, newest first) in ${Math.round((Date.now() - t0) / 1000)}s`,
   );
   return {
     scanned,
-    matched: pins.length,
+    matched,
     pinsWritten: pins.length,
     source,
     destination: storeSubreddit,

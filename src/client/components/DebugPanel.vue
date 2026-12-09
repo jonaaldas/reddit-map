@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useLlmLog, type LlmLogOutcome } from '../composables/useLlmLog';
+import { useViewer } from '../composables/useViewer';
 
 const open = ref(false);
 const filter = ref<LlmLogOutcome | ''>('');
 const { data, loading, error, load } = useLlmLog();
+const { isModerator } = useViewer();
 
-type PromptInfo = { default: string; active: string; source: 'default' | 'override' };
+type PromptInfo = {
+  default: string;
+  active: string;
+  source: 'default' | 'override';
+  rules?: string;
+  model?: string;
+};
 const promptInfo = ref<PromptInfo | null>(null);
 const promptOpen = ref(false);
 const promptLoading = ref(false);
 const promptError = ref<string | null>(null);
 
-onMounted(() => {
-  void load();
+// The log is moderator-only on the server too; don't request it for everyone else.
+watch(isModerator, (mod) => {
+  if (mod) void load();
 });
 
 async function refresh() {
@@ -37,7 +46,8 @@ async function viewPrompt() {
   try {
     const res = await fetch('/api/llm-prompt', { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    promptInfo.value = (await res.json()) as PromptInfo;
+    const info: PromptInfo = await res.json();
+    promptInfo.value = info;
   } catch (e) {
     promptError.value = e instanceof Error ? e.message : String(e);
   } finally {
@@ -52,7 +62,7 @@ function copy(text: string) {
 
 <template>
   <button
-    v-if="false"
+    v-if="isModerator"
     class="dp-toggle"
     :aria-expanded="open"
     @click="open = !open"
@@ -61,7 +71,7 @@ function copy(text: string) {
     <span v-if="data" class="dp-toggle-count">{{ data?.total ?? 0 }}</span>
   </button>
 
-  <div v-if="open" class="dp-panel">
+  <div v-if="open && isModerator" class="dp-panel">
     <div class="dp-row">
       <strong>LLM call log</strong>
       <button @click="refresh" :disabled="loading">↻ Refresh</button>
@@ -93,6 +103,18 @@ function copy(text: string) {
             <button @click="copy(promptInfo.default)">Copy default</button>
           </div>
           <pre class="dp-prompt-text">{{ promptInfo.default }}</pre>
+        </div>
+        <div
+          v-if="promptInfo.rules"
+          class="dp-prompt-section"
+        >
+          <div class="dp-row">
+            <strong>Output rules (always appended{{ promptInfo.model ? `, model ${promptInfo.model}` : '' }})</strong>
+            <button @click="copy(promptInfo.rules)">
+              Copy
+            </button>
+          </div>
+          <pre class="dp-prompt-text">{{ promptInfo.rules }}</pre>
         </div>
         <div class="dp-prompt-hint">
           Override via Mod tools → app settings → <b>AI system prompt (override)</b>.
@@ -142,10 +164,26 @@ function copy(text: string) {
           <span class="dp-item-time">{{ fmtTime(entry.ts) }}</span>
           <span class="dp-item-kind">{{ entry.candidateKind }}</span>
           <span class="dp-item-city">{{ entry.city }}</span>
-          <span class="dp-item-outcome">{{ entry.outcome }}</span>
+          <span class="dp-item-outcome">
+            {{ entry.outcome }}<template v-if="entry.venues?.length">
+              · {{ entry.venues.filter(v => v.outcome === 'kept').length }}/{{ entry.venues.length }} kept</template>
+          </span>
         </div>
         <div class="dp-item-title">{{ entry.title }}</div>
         <div v-if="entry.body" class="dp-item-body">{{ entry.body }}</div>
+        <div
+          v-if="entry.venues?.length"
+          class="dp-item-raw"
+        >
+          <div
+            v-for="(venue, i) in entry.venues"
+            :key="i"
+            :class="venue.outcome === 'kept' ? '' : 'dp-item-err'"
+          >
+            {{ venue.outcome === 'kept' ? '✓' : '✗' }} {{ venue.name }} · {{ venue.city }}
+            ({{ venue.lat.toFixed(4) }}, {{ venue.lng.toFixed(4) }}) · {{ venue.outcome }}
+          </div>
+        </div>
         <pre v-if="entry.llmRaw" class="dp-item-raw">{{ JSON.stringify(entry.llmRaw) }}</pre>
         <div v-if="entry.errorMessage" class="dp-item-err">{{ entry.errorMessage }}</div>
       </div>

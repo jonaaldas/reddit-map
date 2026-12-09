@@ -35,7 +35,7 @@ forms.post('/import-submit', async (c) => {
     );
     return c.json<UiResponse>(
       {
-        showToast: `Imported ${result.matched}/${result.scanned} Asian restaurants from r/${source} → ${cityLabel}`,
+        showToast: `Imported ${result.pinsWritten} venue pins from ${result.matched}/${result.scanned} posts and comments in r/${source} → ${cityLabel}`,
       },
       200,
     );

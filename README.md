@@ -1,6 +1,6 @@
 # Maps of Places
 
-Maps of Places turns places mentioned in community posts and comments into pins on a shared map. Each pin opens the discussion it came from. Readers can scroll past the inline preview or select **Explore map** to pan and zoom.
+Maps of Places turns places mentioned in community posts and comments into pins on a shared map. A post that names several places gets a pin for each one, and each pin opens the discussion it came from. Readers can scroll past the inline preview or select **Explore map** to pan and zoom.
 
 ## Set up a community map
 
@@ -9,11 +9,11 @@ Maps of Places turns places mentioned in community posts and comments into pins 
 3. Installation creates a map post and attempts to pin it in the community. To create another, select **Create a new Maps of Places post** in the community menu.
 4. After setting or changing cities, select **Maps of Places: re-scan top posts**. This scans top posts and their comments in the background. New posts are checked as they arrive. A configured map can display zero pins until a discussion matches the instructions.
 
-The server uses a developer-managed OpenAI key. Moderators can clear their community’s pins and extraction log separately from the community menu. The app retains up to 250 pins per community.
+The server uses a developer-managed OpenAI key and makes one extraction request per post or comment, covering every configured city. Places whose coordinates fall outside their city are discarded. Moderators can open a **Debug** panel on the map to see each extraction result and the active instructions; other viewers don’t see it, and the server refuses its data to non-moderators. Moderators can clear their community’s pins and extraction log separately from the community menu. The app retains up to 250 pins per community, keeping the newest posts.
 
 ## Fetch Domains
 
-- `api.openai.com` receives the extraction instructions, city and coordinate bounds, post title, and up to 2,000 characters of post or comment body to identify a place and its coordinates.
+- `api.openai.com` receives the extraction instructions, the configured cities and their coordinate bounds, the post title, and up to 12,000 characters of post or comment body to identify the places it names and their coordinates.
 - `photon.komoot.io` receives a moderator-entered city search when no preset or cached result exists. Include the state or country to distinguish cities with the same name. The server caches successful matches in Redis.
 - `tile.openstreetmap.org` receives tile coordinates and zoom level from the app server. The server caches the resulting map images for seven days.
 

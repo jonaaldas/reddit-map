@@ -37,13 +37,14 @@ function renderPinMarkers(L: typeof import('leaflet'), m: LMap, pins: readonly P
 
   for (const pin of pins) {
     const marker = L.marker([pin.lat, pin.lng], { icon }).addTo(m);
-    const escaped = pin.title.replace(/[<&>"']/g, (ch) =>
+    // Both strings come from Reddit text (the venue name via the LLM), so escape them.
+    const escape = (text: string) => text.replace(/[<&>"']/g, (ch) =>
       ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!),
     );
     marker.bindTooltip(
       `<div class="rm-tip">
-        <div class="rm-tip-hood">📍 ${pin.hood}</div>
-        <div class="rm-tip-title">${escaped}</div>
+        <div class="rm-tip-hood">📍 ${escape(pin.hood)}</div>
+        <div class="rm-tip-title">${escape(pin.title)}</div>
         <div class="rm-tip-meta">▲ ${pin.upvotes} · 💬 ${pin.numComments}</div>
       </div>`,
       { direction: 'top', offset: [0, -4] },

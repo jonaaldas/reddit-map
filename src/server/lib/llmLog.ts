@@ -1,31 +1,23 @@
 import { redis } from '@devvit/web/server';
+import type { LlmLogEntry } from '../../shared/llmLog';
+
+export type { LlmLogEntry, LlmVenueLog, LlmVenueOutcome } from '../../shared/llmLog';
 
 // Bounded JSON-blob log of every LLM call. Cheap, no list ops needed.
 // Kept per-sub so the dev playtest sub doesn't pollute prod.
 const MAX_ENTRIES = 500;
 const key = (sub: string) => `llmlog:${sub}`;
 
-export type LlmLogEntry = {
-  ts: number;                       // epoch ms
-  city: string;
-  candidateId: string;              // post or comment id (t3_/t1_)
-  candidateKind: 'post' | 'comment';
-  title: string;                    // truncated
-  body: string;                     // truncated
-  permalink: string;
-  outcome:
-    | 'hit'
-    | 'miss-not-found'               // model returned found=false
-    | 'drop-bbox'                    // hit but coords outside city bbox
-    | 'parse-error'                  // non-JSON response
-    | 'http-error'                   // non-2xx from OpenAI
-    | 'fetch-error'                  // network failure
-    | 'no-api-key';
-  llmRaw?: unknown;                  // the parsed JSON we got back (if any)
-  errorMessage?: string;
-};
+// Backfill runs 10 extractions at once and each append is a read-modify-write
+// of one blob, so parallel appends used to overwrite each other. Chain them.
+let pending: Promise<void> = Promise.resolve();
 
-export async function appendLlmLog(sub: string, entry: LlmLogEntry): Promise<void> {
+export function appendLlmLog(sub: string, entry: LlmLogEntry): Promise<void> {
+  pending = pending.then(() => writeEntry(sub, entry));
+  return pending;
+}
+
+async function writeEntry(sub: string, entry: LlmLogEntry): Promise<void> {
   try {
     const existing = await loadLlmLog(sub);
     // Newest first; trim from the end.

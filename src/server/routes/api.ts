@@ -3,7 +3,8 @@ import { context } from '@devvit/web/server';
 import { resolveCity } from '../lib/resolveCity';
 import { loadPins } from '../lib/pinStore';
 import { loadLlmLog } from '../lib/llmLog';
-import { DEFAULT_SYSTEM_PROMPT, resolveSystemPrompt } from '../lib/llmExtract';
+import { DEFAULT_SYSTEM_PROMPT, EXTRACTION_RULES, MODEL, resolveSystemPrompt } from '../lib/llmExtract';
+import { isViewerModerator } from '../lib/moderator';
 import { loadMapTile } from '../lib/mapTiles';
 import { type TileCoord } from '../../shared';
 
@@ -47,17 +48,25 @@ api.get('/tiles/:z/:x/:y', async (c) => {
   });
 });
 
-// Returns the default prompt + the currently active prompt (override or
-// default) so the iframe debug panel can show + copy them.
-api.get('/llm-prompt', async (c) => {
-  const { prompt, source } = await resolveSystemPrompt();
-  return c.json({ default: DEFAULT_SYSTEM_PROMPT, active: prompt, source });
+// Tells the client whether to offer the moderator debug panel. The debug
+// endpoints below enforce the same check themselves.
+api.get('/viewer', async (c) => {
+  return c.json({ isModerator: await isViewerModerator() });
 });
 
-// Inspect every LLM call (hit/miss/error) for this sub. Optionally filter
-// to a single outcome via ?outcome=miss-not-found etc. Useful for debugging
-// why pins aren't appearing.
+// Returns the default prompt + the currently active prompt (override or
+// default) so the moderator debug panel can show + copy them. Moderators only.
+api.get('/llm-prompt', async (c) => {
+  if (!(await isViewerModerator())) return c.json({ error: 'Moderators only' }, 403);
+  const { prompt, source } = await resolveSystemPrompt();
+  return c.json({ default: DEFAULT_SYSTEM_PROMPT, active: prompt, source, rules: EXTRACTION_RULES, model: MODEL });
+});
+
+// Inspect every LLM call (hit/miss/error, with each venue's outcome) for this
+// sub. Optionally filter to a single outcome via ?outcome=miss-not-found etc.
+// Moderators only: entries quote post text and the prompt setup.
 api.get('/llm-log', async (c) => {
+  if (!(await isViewerModerator())) return c.json({ error: 'Moderators only' }, 403);
   const sub = context.subredditName;
   if (!sub) return c.json({ entries: [], total: 0 });
   const filter = c.req.query('outcome');

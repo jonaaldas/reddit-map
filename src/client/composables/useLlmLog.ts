@@ -1,32 +1,7 @@
 import { ref } from 'vue';
+import type { LlmLogOutcome, LlmLogResponse } from '../../shared/llmLog';
 
-export type LlmLogOutcome =
-  | 'hit'
-  | 'miss-not-found'
-  | 'drop-bbox'
-  | 'parse-error'
-  | 'http-error'
-  | 'fetch-error'
-  | 'no-api-key';
-
-export type LlmLogEntry = {
-  ts: number;
-  city: string;
-  candidateId: string;
-  candidateKind: 'post' | 'comment';
-  title: string;
-  body: string;
-  permalink: string;
-  outcome: LlmLogOutcome;
-  llmRaw?: unknown;
-  errorMessage?: string;
-};
-
-export type LlmLogResponse = {
-  total: number;
-  counts: Record<string, number>;
-  entries: LlmLogEntry[];
-};
+export type { LlmLogEntry, LlmLogOutcome, LlmLogResponse, LlmVenueLog } from '../../shared/llmLog';
 
 export function useLlmLog() {
   const data = ref<LlmLogResponse | null>(null);
@@ -40,7 +15,7 @@ export function useLlmLog() {
       const qs = outcome ? `?outcome=${encodeURIComponent(outcome)}` : '';
       const res = await fetch(`/api/llm-log${qs}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      data.value = (await res.json()) as LlmLogResponse;
+      data.value = await res.json();
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);
     } finally {

@@ -9,8 +9,8 @@ import type {
 import { type NormalizedPost } from '../../shared';
 import { createPost } from '../core/post';
 import { resolveCity } from '../lib/resolveCity';
-import { removePin, upsertPin } from '../lib/pinStore';
-import { postToPinSmart } from '../lib/postToPinSmart';
+import { removePin, replacePostPins } from '../lib/pinStore';
+import { postToPins } from '../lib/postToPinSmart';
 
 export const triggers = new Hono();
 
@@ -75,9 +75,8 @@ triggers.post('/on-app-install', async (c) => {
   }
 });
 
-// Phase 3 — every new post in the subreddit gets matched against the gazetteer
-// and pinned. Phase 5 — if the gazetteer misses, fall back to LLM extraction
-// via the Vercel AI Gateway.
+// Every new post gets one LLM call covering all configured cities; each venue
+// it names becomes its own pin.
 triggers.post('/on-post-create', async (c) => {
   const input = await c.req.json<OnPostCreateRequest>().catch(() => null);
   const post = input?.post;
@@ -100,19 +99,19 @@ triggers.post('/on-post-create', async (c) => {
     numComments: post.numComments,
     createdUtc: post.createdAt,
   };
-  const pin = await postToPinSmart(normalized, cities);
-  if (!pin) {
+  const pins = await postToPins(normalized, cities);
+  if (!pins?.length) {
     return c.json<TriggerResponse>({ status: 'success', message: `no place match in "${post.title.slice(0, 60)}"` });
   }
 
-  await upsertPin(sub, pin);
+  await replacePostPins(sub, post.id, pins);
   return c.json<TriggerResponse>({
     status: 'success',
-    message: `Pinned post ${pin.postId} → ${pin.hood}`,
+    message: `Pinned post ${post.id} → ${pins.length} venue(s): ${pins.map((p) => p.hood).join(', ').slice(0, 200)}`,
   });
 });
 
-// When a post is deleted, drop its pin so the map doesn't link to a 404.
+// When a post is deleted, drop all of its pins (one per venue) so the map doesn't link to a 404.
 triggers.post('/on-post-delete', async (c) => {
   const input = await c.req.json<OnPostDeleteRequest>().catch(() => null);
   const sub = context.subredditName;
@@ -122,6 +121,6 @@ triggers.post('/on-post-delete', async (c) => {
   const removed = await removePin(sub, input.postId);
   return c.json<TriggerResponse>({
     status: 'success',
-    message: removed ? `Removed pin for ${input.postId}` : 'no matching pin',
+    message: removed ? `Removed pins for ${input.postId}` : 'no matching pin',
   });
 });
