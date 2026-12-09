@@ -2,3 +2,8 @@ node_modules
 .DS_Store
 dist
 .env
+
+# tsc output must not shadow the .ts sources (Vite resolves .js first)
+src/shared/**/*.js
+src/shared/**/*.js.map
+src/shared/**/*.d.ts
